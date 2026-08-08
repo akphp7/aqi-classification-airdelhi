@@ -1,0 +1,49 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.Python
+*.egg
+*.egg-info/
+dist/
+build/
+.eggs/
+
+# Virtual environments
+venv/
+env/
+.env/
+.venv/
+
+# Data (download separately from HuggingFace)
+data/raw/
+data/processed/
+
+# Jupyter
+.ipynb_checkpoints/
+*.ipynb_checkpoints
+
+# Results — keep SHAP plots, exclude per-fold CSVs and JSON metrics
+results/*.csv
+results/*.json
+
+# Archives
+*.zip
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Misc internal files not intended for public
+TODO.md
+task.md
+walkthrough.md
+claude_update_report.md
+ablation_analysis.md
+leakage_and_baseline_results.md
+airdelhi_full/

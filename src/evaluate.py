@@ -26,7 +26,12 @@ def evaluate_predictions(y_true, y_pred, output_dir: str = None, tag: str = "mod
     acc = accuracy_score(y_true, y_pred)
     macro_f1 = f1_score(y_true, y_pred, average="macro")
     report = classification_report(
-        y_true, y_pred, target_names=CATEGORIES, output_dict=True, zero_division=0
+        y_true,
+        y_pred,
+        labels=list(range(len(CATEGORIES))),
+        target_names=CATEGORIES,
+        output_dict=True,
+        zero_division=0,
     )
     cm = confusion_matrix(y_true, y_pred, labels=list(range(len(CATEGORIES))))
 
