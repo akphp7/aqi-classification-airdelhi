@@ -10,3 +10,4 @@ seaborn>=0.12
 jupyter>=1.0
 tqdm>=4.65
 shap>=0.43
+torch>=2.0  # CPU-only build is sufficient -- see src/gnn_models.py / src/train_gnn.py

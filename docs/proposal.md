@@ -90,10 +90,31 @@ proposed methodology.
 
 ### 3.1 Dataset and Preprocessing
 
+> **Implementation note (added after initial data audit):** this section
+> describes the *originally proposed* preprocessing, matched to Chauhan et
+> al. (2023) / Sharma (2025/2026)'s raw-data pipeline. The results actually
+> reported in this project use the pre-aggregated Hugging Face release
+> (`sachin-iitd/DelhiPollDataset` `train.csv`/`test.csv`) directly via
+> `src/real_data_loader.py`, **not** `src/preprocess.py` against raw
+> per-day files. That pre-aggregated release spans **Nov 1, 2020 – Jan 30,
+> 2021, all 24 hours of the day**, gridded to **1 km × 1 km × 1 hour**
+> (confirmed: every timestamp in `train.csv`/`test.csv` falls exactly on
+> the hour) — not the Nov 12–Jan 30 / 5:30 AM–10 PM / 30-minute window
+> described below, which remains implemented in `preprocess.py` for the
+> raw-file path but was not the path actually used to produce results.
+> This is a preprocessing scope difference from prior work, not an error,
+> but it means the "matching prior work for comparability" claim below
+> applies to the original plan, not the executed pipeline, and should be
+> described that way in the manuscript.
+
 - Dataset: AirDelhi (Chauhan et al., 2023), restricted to Nov 12, 2020 –
   Jan 30, 2021 and 5:30 AM–10 PM IST, matching prior work for comparability.
+  *(See implementation note above — the executed pipeline instead uses the
+  full Nov 1–Jan 30, all-hours, 1-hour-grid Hugging Face release.)*
 - Spatial discretization: 1 km × 1 km grid cells; temporal discretization:
   30-minute intervals; PM values averaged per spatio-temporal cell.
+  *(Executed pipeline: 1-hour grid, inherited from the Hugging Face release
+  — see note above.)*
 - Labels: 6-class AQI category (Good, Satisfactory, Moderately Polluted,
   Poor, Very Poor, Severe) computed from PM2.5 concentration using standard
   CPCB breakpoints. Labels are computed once from raw sensor readings and

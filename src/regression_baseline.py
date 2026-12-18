@@ -1,6 +1,6 @@
 """
 Train and evaluate regression models on PM2.5, then convert predicted values
-to AQI categories post-hoc using CPCB breakpoints. This is the standard 
+to AQI categories post-hoc using CPCB breakpoints. This is the standard
 baseline (Regression-then-Threshold) used in prior AirDelhi work.
 
 Usage:
@@ -23,7 +23,7 @@ N_FOLDS = 5
 
 def get_regressors():
     regressors = {}
-    
+
     # 1. Random Forest Regressor
     from sklearn.ensemble import RandomForestRegressor
     regressors["random_forest"] = lambda: RandomForestRegressor(
@@ -31,7 +31,7 @@ def get_regressors():
         random_state=42,
         n_jobs=-1,
     )
-    
+
     # 2. XGBoost Regressor
     try:
         import xgboost as xgb
@@ -48,7 +48,7 @@ def get_regressors():
         )
     except ImportError:
         print("XGBoost not installed. Skipping XGBoost Regressor.")
-        
+
     # 3. LightGBM Regressor
     try:
         import lightgbm as lgb
@@ -63,27 +63,34 @@ def get_regressors():
         )
     except ImportError:
         print("LightGBM not installed. Skipping LightGBM Regressor.")
-        
+
     # 4. MLP Regressor
+    # Same scale-sensitivity issue as the MLP classifier in models.py --
+    # wrap in a Pipeline with StandardScaler, fit fresh per training fold.
     from sklearn.neural_network import MLPRegressor
-    regressors["mlp"] = lambda: MLPRegressor(
-        hidden_layer_sizes=(64, 32),
-        activation="relu",
-        solver="adam",
-        alpha=1e-4,
-        learning_rate_init=1e-3,
-        max_iter=200,
-        early_stopping=True,
-        random_state=42,
-    )
-    
+    from sklearn.pipeline import Pipeline
+    from sklearn.preprocessing import StandardScaler
+    regressors["mlp"] = lambda: Pipeline([
+        ("scaler", StandardScaler()),
+        ("mlp", MLPRegressor(
+            hidden_layer_sizes=(64, 32),
+            activation="relu",
+            solver="adam",
+            alpha=1e-4,
+            learning_rate_init=1e-3,
+            max_iter=200,
+            early_stopping=True,
+            random_state=42,
+        )),
+    ])
+
     return regressors
 
 
 def build_feature_matrix_with_numeric(df: pd.DataFrame, use_lags: bool = True):
     from src.real_data_loader import add_time_features, add_lag_features
     from src.labels import add_aqi_category
-    
+
     df = add_time_features(df)
     if use_lags:
         df = add_lag_features(df)
@@ -109,51 +116,68 @@ def build_feature_matrix_with_numeric(df: pd.DataFrame, use_lags: bool = True):
     return X, y, y_numeric, feature_cols, df
 
 
+def _impute_train_test(X_train_raw, X_test_raw, columns):
+    """
+    Fit SimpleImputer(median) on the TRAINING split only, then transform
+    both train and test with those statistics. See train.py's identical
+    helper for why this replaced the previous full-dataset-before-split fit.
+    """
+    from sklearn.impute import SimpleImputer
+
+    imputer = SimpleImputer(strategy="median")
+    X_train = pd.DataFrame(
+        imputer.fit_transform(X_train_raw), columns=columns, index=X_train_raw.index
+    )
+    X_test = pd.DataFrame(
+        imputer.transform(X_test_raw), columns=columns, index=X_test_raw.index
+    )
+    return X_train, X_test
+
+
 def run(data_path: str, output_dir: str = "results", impute_strategy: str = "median", split_strategy: str = "kfold", test_path: str = None):
     # 1. Benchmark Split Strategy (train.csv / test.csv official split)
     if split_strategy == "benchmark":
         if not test_path or not os.path.exists(test_path):
             raise ValueError(f"test_path is required and must exist for benchmark strategy (got: {test_path})")
-        
+
         df_train = load_split(data_path)
         df_test = load_split(test_path)
-        
+
         # Tag so we can split back after computing lag features
         df_train["_is_test"] = False
         df_test["_is_test"] = True
         df_all = pd.concat([df_train, df_test], ignore_index=True)
-        
+
         X_all, y_all, y_all_numeric, feature_cols, df_all = build_feature_matrix_with_numeric(df_all)
-        
+        is_test_mask = df_all["_is_test"].values
+
         if impute_strategy == "drop":
             mask = X_all.notna().all(axis=1) & y_all.notna() & y_all_numeric.notna()
             X_all = X_all[mask].reset_index(drop=True)
             y_all = y_all[mask].reset_index(drop=True)
             y_all_numeric = y_all_numeric[mask].reset_index(drop=True)
-            is_test_mask = df_all.loc[mask, "_is_test"].values
+            is_test_mask = is_test_mask[mask.values]
             X_train = X_all[~is_test_mask].reset_index(drop=True)
             y_train_num = y_all_numeric[~is_test_mask].reset_index(drop=True)
             X_test = X_all[is_test_mask].reset_index(drop=True)
             y_test_cat = y_all[is_test_mask].reset_index(drop=True)
         elif impute_strategy == "median":
-            from sklearn.impute import SimpleImputer
-            imputer = SimpleImputer(strategy="median")
-            X_all_imp = pd.DataFrame(imputer.fit_transform(X_all), columns=X_all.columns)
-            is_test_mask = df_all["_is_test"].values
-            X_train = X_all_imp[~is_test_mask].reset_index(drop=True)
+            X_train_raw = X_all[~is_test_mask].reset_index(drop=True)
+            X_test_raw = X_all[is_test_mask].reset_index(drop=True)
             y_train_num = y_all_numeric[~is_test_mask].reset_index(drop=True)
-            X_test = X_all_imp[is_test_mask].reset_index(drop=True)
             y_test_cat = y_all[is_test_mask].reset_index(drop=True)
-            
+            X_train, X_test = _impute_train_test(X_train_raw, X_test_raw, X_all.columns)
+
         print(f"\n--- Benchmark Split (Regression): Train on {len(X_train):,} rows, Test on {len(X_test):,} rows ---")
-        
+        print("(median imputer fit on training rows only, then applied to test rows)")
+
         regressors = get_regressors()
         for model_name, get_model in regressors.items():
             model = get_model()
             model.fit(X_train, y_train_num)
             preds_num = model.predict(X_test)
             preds_cat = pd.Series(preds_num).apply(pm25_to_category).values
-            
+
             evaluate_predictions(
                 y_test_cat.values, preds_cat, output_dir=output_dir, tag=f"{model_name}_regression_derived_benchmark"
             )
@@ -163,7 +187,7 @@ def run(data_path: str, output_dir: str = "results", impute_strategy: str = "med
     df = load_split(data_path)
     if split_strategy == "temporal":
         df = df.sort_values("timestamp").reset_index(drop=True)
-        
+
     X, y, y_numeric, feature_cols, df = build_feature_matrix_with_numeric(df)
 
     n_before = len(X)
@@ -175,10 +199,9 @@ def run(data_path: str, output_dir: str = "results", impute_strategy: str = "med
         print(f"Dropped {n_before - len(X):,} / {n_before:,} rows with missing features "
               f"({len(X):,} remaining)")
     elif impute_strategy == "median":
-        from sklearn.impute import SimpleImputer
-        print(f"Imputing missing features using median strategy (retaining all {n_before:,} rows)")
-        imputer = SimpleImputer(strategy="median")
-        X = pd.DataFrame(imputer.fit_transform(X), columns=X.columns)
+        print(f"Using per-fold median imputation (fit on the training fold only, "
+              f"retaining all {n_before:,} rows) -- avoids leaking test-fold statistics "
+              f"into imputed training values")
 
     if split_strategy == "kfold":
         skf = StratifiedKFold(n_splits=N_FOLDS, shuffle=True, random_state=42)
@@ -203,9 +226,14 @@ def run(data_path: str, output_dir: str = "results", impute_strategy: str = "med
         fold_preds_cat, fold_true_cat = [], []
 
         for fold_idx, (train_idx, test_idx) in enumerate(splits):
-            X_train, X_test = X.iloc[train_idx], X.iloc[test_idx]
+            X_train_raw, X_test_raw = X.iloc[train_idx], X.iloc[test_idx]
             y_train_num = y_numeric.iloc[train_idx]
             y_test_cat = y.iloc[test_idx]
+
+            if impute_strategy == "median":
+                X_train, X_test = _impute_train_test(X_train_raw, X_test_raw, X.columns)
+            else:
+                X_train, X_test = X_train_raw, X_test_raw
 
             model = get_model()
             model.fit(X_train, y_train_num)

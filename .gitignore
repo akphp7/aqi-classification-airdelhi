@@ -16,17 +16,23 @@ env/
 .env/
 .venv/
 
-# Data (download separately from HuggingFace)
+# Data (download separately from HuggingFace / UCI)
 data/raw/
 data/processed/
+data/beijing_raw/
 
 # Jupyter
 .ipynb_checkpoints/
 *.ipynb_checkpoints
 
-# Results — keep SHAP plots, exclude per-fold CSVs and JSON metrics
+# Results — keep plots, exclude per-fold CSVs and JSON metrics
 results/*.csv
 results/*.json
+results_beijing/*.csv
+results_beijing/*.json
+
+# Logs
+*.log
 
 # Archives
 *.zip
@@ -41,9 +47,13 @@ Thumbs.db
 
 # Misc internal files not intended for public
 TODO.md
+docs/Guide_Results_Summary.pdf
+docs/roadmap.md
+help_docs/
 task.md
 walkthrough.md
 claude_update_report.md
 ablation_analysis.md
 leakage_and_baseline_results.md
 airdelhi_full/
+README_v3_preview.md

@@ -9,6 +9,14 @@ stay comparable to prior work):
   4. Average PM readings within each spatio-temporal cell.
   5. Attach the AQI category label (see labels.py).
 
+NOT the path actually used to produce this project's reported results:
+this module operates on raw per-day CSVs, which aren't part of this repo.
+The actual results come from src/real_data_loader.py loading the
+pre-aggregated Hugging Face release (train.csv/test.csv) directly, which
+spans Nov 1-Jan 30, all 24 hours, on a 1-hour (not 30-minute) grid --
+see docs/proposal.md's "Implementation note" for the discrepancy this
+caused with the originally proposed methodology.
+
 Usage:
     python -m src.preprocess --input data/raw/ --output data/processed/
 """

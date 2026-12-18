@@ -1,0 +1,32 @@
+# Exact dependency versions used to generate the results in results/ and
+# the numbers reported in README.md / leakage_and_baseline_results.md
+# (generated 2026-08-11). Install with: pip install -r requirements-lock.txt
+#
+# requirements.txt uses >= ranges, which is what let this project's numbers
+# drift by several points between environments with zero code changes (see
+# leakage_and_baseline_results.md, Section D). Use this file, not
+# requirements.txt, when you need to exactly reproduce the reported numbers.
+pandas==3.0.2
+numpy==2.4.4
+scikit-learn==1.8.0
+xgboost==3.2.0
+lightgbm==4.7.0
+imbalanced-learn==0.14.2
+matplotlib==3.10.9
+seaborn==0.13.2
+tqdm==4.70.0
+shap==0.51.0
+
+# Not exercised by the training/eval scripts in this environment, so no
+# resolved version to pin here yet. Both are listed in requirements.txt;
+# pin them the same way (pip show <pkg>) once you've run the notebook /
+# used pyarrow-backed CSV reading in your own setup.
+# pyarrow>=14.0
+# jupyter>=1.0
+
+# Added for the GNN extension (src/gnn_models.py, src/train_gnn.py) -- not
+# yet pinned to an exact version here. Run `pip show torch` after installing
+# from requirements.txt and add the resolved version above once the GNN
+# results reported in the docs were generated with it, same discipline as
+# the rest of this file.
+# torch>=2.0
