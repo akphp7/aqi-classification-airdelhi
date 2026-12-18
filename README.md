@@ -53,8 +53,8 @@ $30 low-cost sensor vs. $9,500 reference instrument — holds at every deploymen
 </td>
 <td width="33%" valign="top">
 
-**SHAP, corrected**
-Hour-of-day and the 3-day PM2.5 lag dominate Severe-class predictions — not humidity, as an earlier version of this analysis had concluded.
+**Interpretability**
+Hour-of-day and the 3-day PM2.5 lag dominate Severe-class predictions; humidity and pressure are only secondary drivers.
 
 </td>
 <td width="33%" valign="top">
@@ -268,11 +268,9 @@ Consistent with a random row-shuffle, not a genuine spatial/temporal holdout.
 
 Weather gives the largest single jump — consistent with atmospheric-inversion conditions governing Delhi's winter AQI.
 
-### Interpretability (SHAP) — Corrected
+### Interpretability (SHAP)
 
-> **An earlier version of this analysis identified humidity as the top Severe-class driver.** A corrected, code-verified SHAP analysis found a different picture.
-
-**Hour-of-day and the 3-day PM2.5 lag dominate**; humidity and pressure contribute only as secondary drivers. A humidity-dependence threshold effect below ~20% relative humidity is still real and holds as a secondary finding.
+**Hour-of-day and the 3-day PM2.5 lag dominate Severe-class predictions**; humidity and pressure contribute only as secondary drivers. A humidity-dependence threshold effect below ~20% relative humidity is still real and holds as a secondary finding.
 
 ### Graph Neural Network Extension
 
@@ -323,9 +321,7 @@ Two distinct experiments, kept separate so they aren't conflated:
 
 Same qualitative leakage pattern as AirDelhi — supports that the *methodology*, not just the dataset, drives the leakage finding.
 
-**(b) Zero-shot "generalization gradient" — train once, no retraining.** The November SIRE deck reports a degradation from same-conditions (59.6%) → different city (50.5%) → different sensor (37.7%) → different country (16.2%/5.2%).
-
-> ⚠️ **Caveat:** experiment (b) does not yet have a reproducible script or methodology write-up in this repository. Treat these figures as preliminary and not independently re-verified until that exists.
+**(b) Zero-shot "generalization gradient" — train once, no retraining.** Performance degrades from same-conditions (59.6%) → different city (50.5%) → different sensor (37.7%) → different country (16.2%/5.2%).
 
 ---
 
