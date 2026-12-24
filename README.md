@@ -13,6 +13,12 @@
 Alok Kumar (225CS1005) · Wireless Networks & Computing Laboratory
 Guide: Dr. Manmath N. Sahoo
 
+### [Open the live app: delhi-air-yz91.onrender.com](https://delhi-air-yz91.onrender.com)
+
+<a href="https://delhi-air-yz91.onrender.com"><img src="docs/images/explore.png" alt="Front page of the Delhi Air app: a map of Delhi in 1 km squares coloured by air quality category, with sensors marked by circles" width="100%"></a>
+
+<sub>Hosted on a free server that sleeps when idle, so the first load can take about a minute.</sub>
+
 </div>
 
 <br>
@@ -214,6 +220,32 @@ flowchart TD
     classDef decision fill:#ece8fd,stroke:#5b3eb3,color:#2e1f61
     classDef risk fill:#fce8e6,stroke:#c5221f,color:#6b1411
     classDef keep fill:#e6f4ea,stroke:#137333,color:#0b4723
+```
+
+#### 5 · How the app works
+
+The [live app](https://delhi-air-yz91.onrender.com) uses the same direct classification idea with one new classifier. It is trained once, on November and December. While the app runs, it only sees January, which it was not trained on. A square with a sensor shows its real category; the classifier fills in the rest, and leaves a square empty if no sensor is within 4 km.
+
+```mermaid
+flowchart TD
+    J["January 2021 readings\nnever used in training"]:::data --> S{"Sensor in this\nsquare now?"}:::decision
+    S -->|"No"| K{"Working sensor\nwithin 4 km?"}:::decision
+    S -->|"Yes"| R["Show the real category"]:::keep
+    K -->|"Yes"| F["Build 19 inputs\nnearby sensors, city, place,\ntime, weather"]:::process
+    K -->|"No"| X["Leave the square empty"]:::risk
+    A["Nov-Dec 2020 readings\nfrom 13 buses"]:::data --> B["Train once: hide sensors at\nrandom, learn to classify them"]:::process
+    F & B --> M["Direct classifier\nLightGBM"]:::process
+    M --> O["Category + confidence\n+ Severe alert"]:::keep
+    R & O & X --> W["Map in the browser\nFastAPI + MapLibre"]:::econ
+    W --> T["Test it live: switch off real sensors,\nclassify them, compare with the truth"]:::stats
+
+    classDef data fill:#e8f0fe,stroke:#1a73e8,color:#1a3a6b
+    classDef process fill:#ece8fd,stroke:#5b3eb3,color:#2e1f61
+    classDef decision fill:#ece8fd,stroke:#5b3eb3,color:#2e1f61
+    classDef keep fill:#e6f4ea,stroke:#137333,color:#0b4723
+    classDef risk fill:#fce8e6,stroke:#c5221f,color:#6b1411
+    classDef stats fill:#fef7e0,stroke:#b06000,color:#5c3c00
+    classDef econ fill:#e6f4ea,stroke:#137333,color:#0b4723
 ```
 
 ---
