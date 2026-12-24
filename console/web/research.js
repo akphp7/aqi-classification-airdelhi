@@ -36,9 +36,9 @@ export function renderResearch({ hidden, models, checks, forecast }, example) {
   const forestGap = half.forest && (half.forest.direct.macro_f1 - half.forest.usual.macro_f1) * 100, avg = r => (r.direct.macro_f1 - r.averaging.macro_f1) * 100;
   const compare = p => `<div><h3>${{ official: "The dataset's own test", spatial: "New places", time: "Later dates" }[p]}</h3>${dots(MODELS.map(([m, name]) => ({ name, direct: f1(p, m), usual: f1(p, m, "regression") })), p === "spatial" ? { min: 40, max: 70, ticks: [40, 50, 60, 70], left: 150, unit: "", gap: true, label: "Scores of both methods in new places" } : { min: 0, max: 100, ticks: [0, 50, 100], left: 126, W: 420, unit: "", label: `Scores of both methods: ${p}` })}</div>`;
   const cal = hidden.calibration, CX = v => 150 + v * 230;
-  const parts = [["question", "The question"], ["tests", "A fair test"], ["winner", "Which method wins"], ["why", "Why it wins"], ["map", "From research to the map"], ["mistake", "The mistake"], ["limits", "What didn't work"]];
+  const parts = [["question", "The question"], "The research study", ["tests", "A fair test"], ["winner", "Which method wins"], ["why", "Why it wins"], ["mistake", "The mistake"], "The app built from it", ["map", "From research to the map"], ["limits", "What didn't work"]];
   return `<div class="page research">
-  <nav class="contents" aria-label="On this page">${parts.map(([id, n]) => `<a href="#${id}" data-part="${id}"${id === "question" ? ' class="here"' : ""}>${n}</a>`).join("")}</nav>
+  <nav class="contents" aria-label="On this page">${parts.map(p => typeof p === "string" ? `<b>${p}</b>` : (([id, n]) => `<a href="#${id}" data-part="${id}"${id === "question" ? ' class="here"' : ""}>${n}</a>`)(p)).join("")}</nav>
   <div>
   <section id="r-question"><h2>Should a model predict the air quality category directly, or predict PM2.5 first and convert it?</h2>
     <p>Schools close and traffic is restricted because the air is Severe, not because PM2.5 is 260. Yet the usual approach predicts the number first, then looks up its category. This project tests going straight to the category.</p>
@@ -52,6 +52,8 @@ export function renderResearch({ hidden, models, checks, forecast }, example) {
       <li>The dataset's own test is too easy. The same model scores ${score("official")} there, ${score("spatial")} in new places and ${score("time")} on later dates.</li>
       <li>On later dates, neither method is good enough to use. Adding what nearby sensors read in the same hour fixes that: <b>${pct(half.direct.accuracy)}% right</b> in a month the model never saw.</li>
       <li>Once nearby sensors are added, the two methods mostly tie.</li></ol></section>
+
+  <div class="group"><h2>The research study</h2><p>Four models on the AirDelhi dataset. They know the weather, the time, the place and earlier pollution, but not what nearby sensors are reading now.</p></div>
 
   <section id="r-tests"><h2>The usual test is too easy, so two harder ones were added.</h2>
     <p>A model is trained on part of the data and tested on the rest. What matters is how the rest is chosen. Dark squares are the readings held back for the test.</p>
@@ -74,6 +76,14 @@ export function renderResearch({ hidden, models, checks, forecast }, example) {
     <div class="wide">${svg(900, 236, [0, 25, 50, 75, 100].map(t => line(190 + t * 6.4, 0, 190 + t * 6.4, 206, LINE) + text(190 + t * 6.4, 228, `${t}%`, { "text-anchor": "middle" })).join("") + [1, 2, 3, 4, 5].map((k, i) => { const y = 8 + i * 41; return el("rect", { x: 0, y: y + 5, width: 6, height: 19, fill: CATS[k] }) + text(16, y + 20, NAMES[k], { class: "strong" }) + el("rect", { x: 190, y, width: D[k] * 640, height: 13, fill: INK }) + el("rect", { x: 190, y: y + 15, width: R[k] * 640, height: 13, fill: GREY }) + text(198 + D[k] * 640, y + 11, `${pct(D[k])}%`, { class: "strong" }) + text(198 + R[k] * 640, y + 27, `${pct(R[k])}%`); }).join(""), "Share of each category found by both methods")}</div>
     <p class="fine">Share of each category that was found, in new places, with Random Forest. Good is left out: it has 4 readings in 92,685.</p></section>
 
+  <section id="r-mistake"><h2>The first results were wrong. A reading of 609 was labelled Satisfactory.</h2>
+    <p>One step added past pollution to each row, and it quietly re-sorted the table by place. The labels had been made before that step, so they ended up on the wrong rows. Nothing crashed.</p>
+    <table class="rows"><tr><th>Real reading</th><th>Label before the fix</th><th>Label after</th></tr>
+      ${[["23 December, 08:00", 609, 1, 5], ["19 January, 06:00", 448, 1, 5], ["4 January, 07:00", 111, 5, 3]].map(([when, v, was, now]) => `<tr><td><b>${v} µg/m³</b> <small>${when}</small></td><td>${chip(was)}</td><td>${chip(now)}</td></tr>`).join("")}</table>
+    <p style="margin-top:18px">Now the label travels with its row. On the dataset's own test, Random Forest went from 65 to ${pct(models.official.random_forest.direct.macro_f1)}. The fix also removed a headline result: a 12.6 point lead on later dates became ${((late.random_forest.direct.macro_f1 - late.random_forest.regression.macro_f1) * 100).toFixed(1)}.</p></section>
+
+  <div class="group"><h2>The app built from it</h2><p>One new classifier, made for the map. It uses the same method, going straight to the category, and also sees what nearby sensors read in the same hour.</p></div>
+
   <section id="r-map"><h2>Nearby sensors turn the method into something useful.</h2>
     <p>Weather and past pollution can't say what the air is like right now. Other sensors can. So the classifier behind the map was trained again with 19 inputs, including the three nearest readings. It learned from November and December, and January was kept for testing.</p>
     <p style="margin-top:12px">In the test, real sensors were hidden, their squares were classified from the ones left on, and the answers were compared with what they had read.</p>
@@ -84,12 +94,6 @@ export function renderResearch({ hidden, models, checks, forecast }, example) {
     <div class="pairs">
       <div><h3>It knows how sure it is</h3><p>When it says about 80% sure, it is right about 80% of the time.</p>${svg(430, 166, [0, .5, 1].map(t => line(CX(t), 6, CX(t), 138, LINE) + text(CX(t), 160, `${t * 100}%`, { "text-anchor": "middle" })).join("") + cal.map((r, i) => { const y = 22 + i * 32; return text(0, y + 5, ["Under 50% sure", "50 to 70% sure", "70 to 90% sure", "Over 90% sure"][i]) + line(CX(0), y, CX(r.actual), y, INK, 9) + line(CX(r.stated), y - 10, CX(r.stated), y + 10, INK, 2.5) + text(CX(Math.max(r.actual, r.stated)) + 9, y + 5, `${pct(r.actual)}%`, { class: "strong" }); }).join(""), "How often the stated confidence was right")}<p class="fine">Bar: how often it was right. Mark: how sure it said it was.</p></div>
       <div><h3>It warns about Severe air</h3><p>The alert goes off when the chance of Severe passes ${pct(hidden.alert_level)}%, a level chosen on December data. When a 3 km area goes dark, it catches ${pct(area.alert.caught)}% of Severe squares, and ${pct(area.alert.right)}% of its alerts are right. Without it, the classifier catches ${pct(area.direct.severe_caught)}%.</p><p class="fine">The usual method with a similar alert catches ${pct(area.alert.tuned_caught)}%, with ${pct(area.alert.tuned_right)}% of alerts right.</p></div></div></section>
-
-  <section id="r-mistake"><h2>The first results were wrong. A reading of 609 was labelled Satisfactory.</h2>
-    <p>One step added past pollution to each row, and it quietly re-sorted the table by place. The labels had been made before that step, so they ended up on the wrong rows. Nothing crashed.</p>
-    <table class="rows"><tr><th>Real reading</th><th>Label before the fix</th><th>Label after</th></tr>
-      ${[["23 December, 08:00", 609, 1, 5], ["19 January, 06:00", 448, 1, 5], ["4 January, 07:00", 111, 5, 3]].map(([when, v, was, now]) => `<tr><td><b>${v} µg/m³</b> <small>${when}</small></td><td>${chip(was)}</td><td>${chip(now)}</td></tr>`).join("")}</table>
-    <p style="margin-top:18px">Now the label travels with its row. On the dataset's own test, Random Forest went from 65 to ${pct(models.official.random_forest.direct.macro_f1)}. The fix also removed a headline result: a 12.6 point lead on later dates became ${((late.random_forest.direct.macro_f1 - late.random_forest.regression.macro_f1) * 100).toFixed(1)}.</p></section>
 
   <section id="r-limits"><h2>What was tried and left out, and what it can't do</h2>
     <table class="rows"><tr><th>Tried</th><th>Result</th></tr>
