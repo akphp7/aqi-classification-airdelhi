@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Delhi Air: air quality between sensors</title>
+<link rel="icon" href="data:,">
+<link rel="preload" href="vendor/anek-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="vendor/maplibre-gl.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-view="explore">
+<header>
+  <h1>Delhi Air</h1>
+  <p class="tagline">Air quality categories where there is no sensor</p>
+  <nav aria-label="Views">
+    <button data-go="explore">Explore</button>
+    <button data-go="predict">Predict</button>
+    <button data-go="outage">Switch off sensors</button>
+    <button data-go="network">How many sensors?</button>
+    <button data-go="research">Research</button>
+  </nav>
+</header>
+<main>
+  <div id="map" aria-label="Map of Delhi in 1 km cells"></div>
+  <div id="find"><input list="areas" placeholder="Find an area" aria-label="Find an area" autocomplete="off"><datalist id="areas"></datalist></div>
+  <div id="intro" hidden></div>
+  <div id="worst"></div>
+  <div id="hover" hidden></div>
+  <div id="key"></div>
+  <aside id="panel" aria-live="polite"></aside>
+  <article id="results" hidden></article>
+  <div id="loading" role="status"><p>Loading January's readings</p></div>
+</main>
+<footer>
+  <div class="clock">
+    <button id="play" aria-label="Play"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M8 5v14l11-7z"/></svg></button>
+    <div><strong id="time"></strong><span id="date"></span><span id="city"></span></div>
+  </div>
+  <div class="strip"><canvas id="timeline" tabindex="0" role="slider" aria-label="Hour of January 2021" aria-valuemin="0" aria-valuemax="743"></canvas><div id="tip" hidden></div></div>
+</footer>
+<script>
+// Never leave a blank page: say what is happening, or what went wrong.
+function stuck(why) {
+  if (window.ready) return;
+  const graphics = /webgl/i.test(why);
+  document.querySelector("#loading").innerHTML = `<p>${graphics ? "The browser can't draw the map" : "The page couldn't load"}</p><span>${graphics ? "Close Chrome completely and open it again. If that doesn't help, turn on graphics acceleration in Chrome's System settings, or use Edge." : "Check that the PowerShell window is still open and says Ready, then press Ctrl+F5."}</span><small></small>`;
+  document.querySelector("#loading small").textContent = why;
+}
+addEventListener("error", e => stuck(e.message || `Could not load ${e.target.src || e.target.href || "a file"}`), true);
+addEventListener("unhandledrejection", e => stuck(String(e.reason?.message ?? e.reason)));
+setTimeout(() => stuck("No answer after 30 seconds."), 30000);
+</script>
+<script src="vendor/maplibre-gl.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,3 @@
+__pycache__/
+data/month*.bin
+.pytest_cache/

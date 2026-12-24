@@ -17,7 +17,20 @@ Guide: Dr. Manmath N. Sahoo
 
 <br>
 
-> Prior work on the [AirDelhi dataset](https://huggingface.co/datasets/sachin-iitd/DelhiPollDataset) treats the AQI *category* as a byproduct of PM2.5 *regression*, and none audits whether its own evaluation protocol can be trusted. This project treats *"does direct classification help? does a graph help?"* and *"can this result be trusted?"* as one problem. Every leakage-free result is backed by paired bootstrap significance testing, and every graph-evaluation claim is stress-tested with a 3-seed robustness check before being reported.
+> Prior work on the [AirDelhi dataset](https://huggingface.co/datasets/sachin-iitd/DelhiPollDataset) treats the AQI *category* as a byproduct of PM2.5 *regression*, and none audits whether its own evaluation protocol can be trusted. This project treats *"does direct classification help? does a graph help?"* and *"can this result be trusted?"* as one problem. Direct-versus-regression results are backed by paired bootstrap tests, and every graph-evaluation claim is stress-tested with a 3-seed robustness check before being reported.
+
+<br>
+
+## The app: Delhi Air
+
+The research method running as a product. A direct classifier fills in the air quality category of 1 km squares in Delhi that have no working sensor, using the ones that do. You can switch off real sensors and check its answers, change its inputs, and see how accuracy, coverage and device cost change with the number of sensors. It replays January 2021, a month it was not trained on.
+
+```bash
+pip install -r console/requirements.txt
+python console/server.py          # opens http://localhost:8000
+```
+
+Details, results and API: [`console/README.md`](console/README.md)
 
 <br>
 
@@ -27,8 +40,8 @@ Guide: Dr. Manmath N. Sahoo
 <tr>
 <td width="33%" valign="top">
 
-**Direct classification wins**
-+6.8 to +18.4 pp macro-F1 over regression-then-threshold, all 12 leak-free model × split comparisons statistically significant.
+**Direct classification wins in new places**
+In places not seen in training: +11.0 to +17.5 pp macro-F1 across four models, and +8.1 to +12.3 pp when both methods weight rare categories equally. On later dates the lead mostly disappears.
 
 </td>
 <td width="33%" valign="top">
@@ -109,7 +122,7 @@ One shared preprocessing step feeds every downstream experiment in this project.
 
 ```mermaid
 flowchart TD
-    A["AirDelhi raw CSV\n74,148 / 18,537 rows"]:::data --> B["Feature Engineering\n9 features: location, time,\nweather, 4x PM lag"]:::process
+    A["AirDelhi raw CSV\n74,148 / 18,537 rows"]:::data --> B["Feature Engineering\n15 features: location, time,\nweather, 8 PM lags"]:::process
     B --> C{"Split Strategy"}:::decision
     C -->|"K-Fold / Spatial /\nTemporal / Official"| E["Per-fold median imputation\nfit on TRAIN fold only"]:::process
     E --> F1["Direct Classification\nRF / XGBoost / LightGBM / MLP\nclass-weighted"]:::process
@@ -130,7 +143,7 @@ flowchart TD
 
 #### 2 · Feature engineering & data flow
 
-How the three raw columns (location, time, weather) become the 9-feature vector. The same 1km × 1km grid binning does double duty: it's what makes the 1/2/3/7-day PM2.5 lag features possible, and those same grid cells are reused directly as the GNN's graph nodes in diagram 4.
+How the three raw columns (location, time, weather) become the 15-feature vector. The same 1km × 1km grid binning does double duty: it's what makes the 1/2/3/7-day PM2.5 lag features possible, and those same grid cells are reused directly as the GNN's graph nodes in diagram 4.
 
 ```mermaid
 flowchart LR
@@ -145,7 +158,7 @@ flowchart LR
     GRID --> LAG["Lagged PM2.5 / PM10\n1, 2, 3, 7 days\nsame cell, same rounded hour"]:::process
     R2 --> MET["Meteorological state"]:::process
 
-    T & MET & LAG --> FV["9-feature vector per reading"]:::process
+    T & MET & LAG --> FV["15-feature vector per reading"]:::process
     FV --> IMP["Per-fold median imputation\nfixed leak: was fit on full\ndataset before splitting"]:::fixed
     IMP --> MODELS["Tabular models"]:::process
     GRID --> GNODE["Graph node = 1 grid cell\nmedian 14.7% report/hour"]:::process
@@ -209,33 +222,47 @@ flowchart TD
 
 ### Direct Classification vs. Regression-then-Threshold
 
-| Model | Split | Direct F1 | Regression F1 | Gap (pp) | 95% CI | Sig. |
+| Model | Test | Direct F1 | Regression F1 | Gap (pp) | 95% CI | Sig. |
 |---|---|:---:|:---:|:---:|:---:|:---:|
-| Random Forest | K-Fold | 61.30% | 48.07% | **+13.22** | [12.69, 13.98] | ✓ |
-| Random Forest | Spatial | 52.27% | 40.56% | **+11.71** | [11.13, 12.28] | ✓ |
-| Random Forest | Temporal | 51.25% | 38.63% | **+12.62** | [11.95, 13.32] | ✓ |
-| Random Forest | Official* | 64.65% | 64.93% | −0.28 | — | — |
-| XGBoost | K-Fold | 51.09% | 39.57% | **+11.61** | [11.06, 12.27] | ✓ |
-| XGBoost | Spatial | 45.88% | 37.04% | **+8.84** | [8.74, 9.88] | ✓ |
-| XGBoost | Temporal | 45.63% | 36.18% | **+9.45** | [9.02, 10.27] | ✓ |
-| LightGBM | K-Fold | 59.06% | 40.64% | **+18.42** | [17.88, 19.21] | ✓ |
-| LightGBM | Spatial | 50.55% | 37.40% | **+13.15** | [12.54, 13.77] | ✓ |
-| LightGBM | Temporal | 50.64% | 37.74% | **+12.90** | [12.31, 13.51] | ✓ |
-| MLP | K-Fold | 46.37% | 34.61% | **+11.76** | [11.20, 12.38] | ✓ |
-| MLP | Spatial | 41.82% | 33.41% | **+8.41** | [7.84, 8.94] | ✓ |
-| MLP | Temporal | 37.94% | 31.13% | **+6.81** | [6.22, 7.40] | ✓ |
+| Random Forest | Unseen places | 64.9% | 52.2% | **+12.7** | [11.1, 14.5] | ✓ |
+| LightGBM | Unseen places | 64.5% | 47.1% | **+17.5** | [15.7, 19.2] | ✓ |
+| XGBoost | Unseen places | 58.9% | 46.8% | **+12.1** | [10.3, 13.8] | ✓ |
+| MLP | Unseen places | 52.8% | 41.8% | **+11.0** | [9.6, 12.5] | ✓ |
+| Random Forest | Later dates | 30.0% | 28.9% | +1.0 | [-0.3, 2.2] | No |
+| LightGBM | Later dates | 29.6% | 28.1% | **+1.5** | [0.4, 2.6] | ✓ |
+| XGBoost | Later dates | 29.3% | 27.7% | **+1.6** | [0.1, 3.0] | ✓ |
+| MLP | Later dates | 28.4% | 28.2% | +0.2 | [-1.3, 1.6] | No |
+| Random Forest | Official* | 76.8% | 63.2% | **+13.6** | [11.9, 15.7] | ✓ |
+| LightGBM | Official* | 75.0% | 51.4% | **+23.6** | [21.3, 26.2] | ✓ |
+| XGBoost | Official* | 65.9% | 50.4% | **+15.5** | [13.4, 17.6] | ✓ |
+| MLP | Official* | 61.6% | 41.9% | **+19.7** | [17.6, 21.9] | ✓ |
 
-*\*Official split is not bootstrap-tested — shown leaked below. Random Forest's near-parity there (−0.28pp) is evidence the naive split, not the model, drives that anomaly: an unblocked split lets near-duplicate rows "leak" into both train and test.*
+*\*The official split leaks (see below), so it flatters both methods. Macro-F1 averages five categories: Good has 4 readings in 92,685, too few to score.*
 
-**Per-class recall — the practical core of this finding:**
+*Corrected in December 2026. An earlier version of this table had labels on the wrong rows for the Temporal and Official tests. See [Reproducibility Notes](#reproducibility-notes).*
 
-| Category | Gain from direct classification |
-|---|---|
-| Satisfactory | **+17.6 to +62.9 pp**, every split, every model |
-| Moderately Polluted | **+21.5 to +44.7 pp**, every split, every model |
-| Severe (Random Forest) | **+9.9 / +9.5 / +10.3 pp** on K-Fold / Spatial / Temporal — loses only on the leaked official split (−3.8pp) |
+**No model is useful on later dates.** Random Forest is right 46.9% of the time there, while always answering Very Poor is right 52.4%.
 
-*Mechanism:* regression minimizes MSE, which compresses predictions toward the mode (true PM2.5 std = 108.8 µg/m³, regressor's predicted std = 78.2 µg/m³) — blurring the narrow Satisfactory band and the Severe boundary.
+**With equal class weights.** The table above weights rare categories in the classifiers but not in the regressors. Giving both the same weights shrinks the lead in unseen places, but it stays clear. Later dates show no reliable difference.
+
+| Model | Test | Direct F1 | Regression F1 | Gap (pp) | 95% CI | Sig. |
+|---|---|:---:|:---:|:---:|:---:|:---:|
+| Random Forest | Unseen places | 64.9% | 56.8% | **+8.1** | [6.9, 9.5] | ✓ |
+| LightGBM | Unseen places | 63.6% | 51.4% | **+12.3** | [10.8, 13.8] | ✓ |
+| Random Forest | Later dates | 29.7% | 29.3% | +0.4 | [-0.9, 1.6] | No |
+| LightGBM | Later dates | 29.2% | 29.8% | -0.6 | [-1.7, 0.5] | No |
+
+**Share of each category found, in unseen places:**
+
+| Category | Direct (Random Forest) | Regression (Random Forest) | Gain, all four models |
+|---|:---:|:---:|:---:|
+| Satisfactory | 64% | 21% | +43 to +52 pp |
+| Moderately Polluted | 57% | 29% | +29 to +36 pp |
+| Poor | 55% | 31% | +23 to +30 pp |
+| Very Poor | 73% | 88% | -27 to -13 pp |
+| Severe | 81% | 71% | +10 to +15 pp |
+
+*Mechanism:* regression pulls predictions towards the middle of the range, so it answers Very Poor too often and misses the categories on either side. That is also why it finds more of the Very Poor readings.
 
 ### Leakage Audit
 
@@ -259,14 +286,14 @@ Consistent with a random row-shuffle, not a genuine spatial/temporal holdout.
 
 ### Feature Ablation
 
-| Feature Set | Random Forest | LightGBM |
+| Feature set, unseen places | Random Forest | LightGBM |
 |---|:---:|:---:|
-| Coordinates only | 30.66% | 28.77% |
-| + Lags | 54.26% | 45.15% |
-| + Weather | 59.60% | 46.85% |
-| **Full feature set** | **61.88%** | **53.08%** |
+| Place only | 19.4% | 20.4% |
+| Place + earlier pollution | 40.9% | 39.1% |
+| Place + weather and time | 58.2% | 53.7% |
+| **All inputs** | **64.9%** | **63.6%** |
 
-Weather gives the largest single jump — consistent with atmospheric-inversion conditions governing Delhi's winter AQI.
+Weather and time add more than earlier pollution. Using both is best.
 
 ### Interpretability (SHAP)
 
@@ -333,6 +360,7 @@ Same qualitative leakage pattern as AirDelhi — supports that the *methodology*
 
 | Issue | Fix | Effect |
 |---|---|---|
+| Adding lag features re-sorted the rows after the train/test mask and time order were made, so labels no longer matched their rows | The split marker and timestamp now travel with each row (`demo_app_v2/scripts/evaluate_models.py`) | Random Forest on the official split rose from 64.7% to 76.8%; its lead on later dates fell from 12.6 to 1.0 pp |
 | MLP had no feature scaling | Added standard scaling | **+11.4pp** macro-F1 |
 | Imputer fit on full dataset before splitting | Fit per-training-fold only | Removed a train→test leak channel |
 | `class_weight` only ever wired up for Random Forest | Per-model fix: native `class_weight` (RF/LightGBM), `sample_weight` (XGBoost), oversampling (MLP) | All 4 models now genuinely imbalance-aware |
@@ -347,6 +375,8 @@ Same qualitative leakage pattern as AirDelhi — supports that the *methodology*
 <summary><strong>Known open items</strong></summary>
 <br>
 
+- `src/train.py`, `src/regression_baseline.py` and `src/ablation_study.py` still have the row-order bug for their `temporal` and `benchmark` options. Use the corrected scripts under [Setup & Usage](#setup--usage).
+- The GNN and 24-hour results split after the re-sort, so the bug does not affect them.
 - Random Forest / LightGBM lack a single fixed seed project-wide (~2pp run-to-run variation possible).
 - The zero-shot generalization-gradient study (Results §Cross-Dataset Generalization, item b) needs its own methodology write-up before being treated as a confirmed, citable result.
 
@@ -371,6 +401,9 @@ Same qualitative leakage pattern as AirDelhi — supports that the *methodology*
 │   ├── gnn_vs_tree_matched.py, gnn_seed_robustness.py            # matched-fold + 3-seed checks
 │   ├── gnn_k_sensitivity.py, edge_weighting_ablation.py          # connectivity + edge ablations
 │   └── coverage_cost_analysis.py                                 # economic feasibility
+├── console/                        # Delhi Air: map app, API, tests, classifier
+├── demo_app_v2/                    # earlier Streamlit dashboard
+├── render.yaml                     # puts console/ online on Render
 ├── beijing_pipeline.py             # cross-dataset replication (UCI Beijing)
 ├── results/, results_beijing/      # metrics JSON, confusion matrices, SHAP/GNN plots
 ├── docs/                           # proposal, roadmap, manuscript draft, OAIC_2026 paper + deck
@@ -395,6 +428,16 @@ pip install -r requirements.txt                 # or requirements-lock.txt to ma
 
 pip install huggingface_hub
 python -c "from huggingface_hub import hf_hub_download; hf_hub_download(repo_id='sachin-iitd/DelhiPollDataset', filename='train.csv', repo_type='dataset', local_dir='data/raw'); hf_hub_download(repo_id='sachin-iitd/DelhiPollDataset', filename='test.csv', repo_type='dataset', local_dir='data/raw')"
+```
+
+</details>
+
+<details>
+<summary><strong>Reproduce the corrected results</strong></summary>
+
+```bash
+python demo_app_v2/scripts/evaluate_models.py       # direct vs regression, four models, three tests
+python console/scripts/score_research_checks.py     # equal class weights, feature sets
 ```
 
 </details>
@@ -441,7 +484,7 @@ All results (metrics JSON, confusion matrices, plots) are written to `results/` 
 
 ## Limitations & Future Work
 
-**Limitations:** RF/LightGBM aren't seed-fixed project-wide. The GNN is intentionally small and minimally tuned — the RF-vs-GNN gap reflects these implementations, not a ceiling on graph methods. The 3-seed check is informative but not exhaustive. The edge-weighting ablation was scoped to one seed/horizon only. All primary results are specific to AirDelhi/Delhi-NCR's winter window — the Beijing replication supports that the *methodology* transfers, not that the *trained model* does.
+**Limitations:** No model here is reliable on dates it has not seen, unless it also has readings from nearby sensors in the same hour. RF/LightGBM aren't seed-fixed project-wide. The GNN is intentionally small and minimally tuned — the RF-vs-GNN gap reflects these implementations, not a ceiling on graph methods. The 3-seed check is informative but not exhaustive. The edge-weighting ablation was scoped to one seed/horizon only. All primary results are specific to AirDelhi/Delhi-NCR's winter window — the Beijing replication supports that the *methodology* transfers, not that the *trained model* does.
 
 **Future work:** fix a project-wide random seed · write up the zero-shot generalization-gradient study as a source-traceable doc · port the Beijing replication to XGBoost/MLP and the GNN · a larger seed sweep (10+) · a larger/pretrained GNN architecture · GAT as a third architecture · temporal-blocked CV for the graph model.
 
