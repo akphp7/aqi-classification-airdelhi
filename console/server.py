@@ -100,7 +100,8 @@ def meta():
     read = lambda n: json.loads((ROOT / "data" / n).read_text())
     return {"cells": S["cells"].to_numpy().tolist(), "start": "2021-01-01T00:00", "hours": HOURS, "max_km": MAX_KM, "categories": CATEGORIES, "alert_level": S["classifier"].alert_level,
             "areas": read("areas.json"),
-            "results": {"hidden": read("results.json"), "models": read("model_results.json"), "network": read("network_results.json")}}
+            "results": {"hidden": read("results.json"), "models": read("model_results.json"), "network": read("network_results.json"),
+                        "checks": read("research_checks.json"), "forecast": read("forecast_results.json")}}
 
 
 @app.get("/api/month")

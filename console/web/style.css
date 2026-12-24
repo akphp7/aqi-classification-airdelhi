@@ -149,8 +149,14 @@ body[data-view=research] { grid-template-rows:56px minmax(0,1fr); } body[data-vi
 @media (min-width:761px) and (max-height:760px) { #key { padding:8px 11px 8px; font-size:12px; } #key .bar { grid-template-columns:repeat(6,63px); } #key .bar span { padding-top:3px; } #key .bar b { font-size:12px; font-stretch:80%; } #key .marks { margin-top:6px; gap:13px; } }
 @media (min-width:761px) and (max-height:700px) { #intro { padding:13px 18px 14px; } #intro p:first-of-type { font-size:18px; } #intro .fine { display:none; } }
 a { color:inherit; }
-.ways { display:grid; gap:10px; margin:26px 0 16px; max-width:640px; }
-.flow { display:grid; grid-template-columns:140px 1fr; gap:14px; border:1px solid var(--line); border-radius:4px; padding:12px 16px 10px; font-size:17px; } .flow:last-child { border-color:var(--ink); border-width:2px; }
+.research { max-width:1180px; display:grid; grid-template-columns:176px minmax(0,1fr); gap:0 64px; } .research > div > section:first-child { margin-top:0; } .research section { scroll-margin-top:28px; }
+.contents { position:sticky; top:52px; align-self:start; display:grid; margin:0; height:auto; gap:0; font-size:15.5px; border-left:1px solid var(--line); } .contents a { color:var(--soft); text-decoration:none; padding:6px 0 5px 16px; margin-left:-1px; border-left:2px solid transparent; } .contents a:hover, .contents a.here { color:var(--ink); } .contents a.here { border-color:var(--ink); font-weight:600; }
+.ways { display:grid; margin:26px 0 14px; border-top:1px solid var(--line); } .way { display:flex; flex-wrap:wrap; align-items:center; gap:6px 16px; padding:15px 0 13px; border-bottom:1px solid var(--line); font-size:18px; } .way > b:first-child { width:124px; font-weight:500; } .way.mine > b:first-child { font-weight:650; } .way em { font-style:normal; color:var(--soft); } .way small { color:var(--soft); font-size:15px; margin-left:0; }
+.cat { display:inline-flex; align-items:center; gap:9px; font-weight:650; } .cat i { width:7px; height:21px; }
+.found { font-size:18px; line-height:1.45; max-width:62ch; padding-left:1.25em; margin:8px 0 0; } .found li { margin:10px 0; padding-left:5px; } .found li::marker { color:var(--soft); }
+.research .tests svg { margin:0 0 16px; max-width:270px; } .tests strong { display:block; font-size:46px; line-height:1; font-weight:650; font-stretch:88%; margin:4px 0 8px; } .research .tests p { font-size:16px; } .research .trio { gap:36px; } .research .trio .wide svg { margin-top:12px; }
+.pairs { display:grid; grid-template-columns:1fr 1fr; gap:48px; margin-top:44px; } .research .pairs p { font-size:16px; }
+.rows { border-collapse:collapse; width:100%; max-width:720px; margin-top:22px; font-size:17px; } .rows th { text-align:left; font-weight:400; font-size:15px; color:var(--soft); padding-bottom:6px; } .rows td { border-top:1px solid var(--line); padding:12px 20px 10px 0; vertical-align:top; } .rows small { color:var(--soft); font-size:15px; margin-left:8px; } .rows td:first-child { min-width:190px; }
 .dotkey { display:flex; gap:24px; margin-top:20px !important; font-size:15px !important; color:var(--soft); } .dotkey span { display:flex; align-items:center; gap:7px; } .dotkey svg { width:18px !important; margin:0 !important; }
 @media (max-width:760px) { main:has(#results:not([hidden])) > :not(#results) { display:none; } .wide { overflow-x:auto; } .wide svg { min-width:680px; } .dotkey { flex-wrap:wrap; gap:6px 18px; } }
 .cost { width:100%; border-collapse:collapse; margin:12px 0 16px; } .cost td { padding:7px 0 6px; border-top:1px solid var(--line); } .cost td:nth-child(2) { color:var(--soft); text-align:right; } .cost td:last-child { text-align:right; font-weight:650; width:86px; }
@@ -158,3 +164,5 @@ a { color:inherit; }
 @media (max-width:760px) { body { grid-template-columns:minmax(0,1fr); } header, main { min-width:0; } nav { overflow-x:auto; scrollbar-width:none; min-width:0; } nav button { white-space:nowrap; flex:none; } }
 #loading { position:absolute; inset:0; z-index:4; background:var(--ground); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; text-align:center; padding:24px; }
 #loading p { font-size:22px; font-weight:600; } #loading span { max-width:46ch; } #loading small { color:var(--soft); font-size:13.5px; }
+@media (max-width:900px) { .research { grid-template-columns:minmax(0,1fr); } .contents { display:none; } .pairs { grid-template-columns:1fr; gap:32px; } .research .trio { grid-template-columns:1fr; } }
+.pairs .wide svg { min-width:0; }

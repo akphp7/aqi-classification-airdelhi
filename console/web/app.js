@@ -468,11 +468,13 @@ function render() {
 function go(view) {
   play(false); $("#intro").hidden = true; hover.hidden = true; state.view = view; document.body.dataset.view = view;
   document.querySelectorAll("nav [data-go]").forEach(b => b.dataset.go === view ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current"));
-  const r = $("#results"); r.hidden = view !== "research"; if (!r.hidden && !r.innerHTML) r.innerHTML = renderResearch(meta.results);
+  const r = $("#results"); r.hidden = view !== "research"; if (!r.hidden && !r.innerHTML) r.innerHTML = renderResearch(meta.results, { pm: at(EST, 135, home), usual: category(at(EST, 135, home)), direct: at(CLASS, 135, home), sure: sureOf(135, home) });
   $("#panel").scrollTop = 0; $("#panel").innerHTML = view === "research" ? "" : $("#panel").innerHTML; delete $("#panel").dataset.kind;
   render(); if (view !== "research") map.resize();
 }
 document.addEventListener("click", e => {
+  const part = e.target.closest("[data-part]");
+  if (part) { e.preventDefault(); $(`#r-${part.dataset.part}`).scrollIntoView({ behavior: calm ? "auto" : "smooth" }); }
   const g = e.target.closest("[data-go]"), m = e.target.closest("[data-mode]"), h = e.target.closest("[data-shade]"), w = e.target.closest("[data-cell]");
   if (w) visit(+w.dataset.cell);
   if (h) { state.shade = h.dataset.shade; keyed = null; render(); }
@@ -481,6 +483,11 @@ document.addEventListener("click", e => {
   if (m && m.dataset.mode !== state.mode) { state.mode = m.dataset.mode; render(); }
 });
 new ResizeObserver(() => { cv.width = 0; timeline(); }).observe(cv);
+$("#results").addEventListener("scroll", () => {              // mark the part being read
+  const top = $("#results").getBoundingClientRect().top + 140, links = [...document.querySelectorAll(".contents a")];
+  const here = links.filter(l => $(`#r-${l.dataset.part}`).getBoundingClientRect().top <= top).at(-1) ?? links[0];
+  links.forEach(l => l.classList.toggle("here", l === here));
+}, { passive: true });
 await document.fonts.load('600 16px "Anek Latin"');
 go(state.view);
 if (!location.hash.includes("view=") || q.get("view") === null) {
